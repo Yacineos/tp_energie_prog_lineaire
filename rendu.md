@@ -93,9 +93,9 @@ Les classes suivantes ont été complétées :
 Les tests implémentés :
 - `test_machine.py` : tests du working time et de la consommation d'énergie.
 - `test_job.py` : test du completion time.
-- `test_solution.py` : tests d'initialisation et de planification.
+- `test_solution.py` : tests d'initialisation et de planification, test_objective, test_evaluate.
 
-Tous les tests passent avec succès (6/6).
+Tous les tests passent avec succès (8/8).
 
 ---
 
@@ -132,12 +132,12 @@ Comme indiqué dans le cours (section 2.1, point (b)), il faut définir un ou pl
 **Voisinage 1 — SwapMachineNeighborhood (changement de machine) :**
 - Pour chaque opération planifiée, on essaie de la réassigner à une machine alternative compatible.
 - **Taille :** O(N × M) — polynomiale.
-- **Accessibilité :** oui, on peut atteindre toute solution puisque chaque opération peut être déplacée vers n'importe quelle machine compatible par une succession de swaps.
+- **Accessibilité :** non, ce voisinage ne modifie que l'affectation machine d'une opération à la fois, sans changer l'ordre des opérations sur chaque machine. Deux solutions ayant les mêmes affectations machines mais des ordres différents ne sont donc pas atteignables l'une depuis l'autre via ce seul voisinage.
 
 **Voisinage 2 — SwapOrderNeighborhood (échange d'ordre) :**
 - Pour chaque machine, on essaie d'échanger l'ordre de deux opérations consécutives sur cette machine.
 - **Taille :** O(N) (nombre total d'opérations sur toutes les machines, moins une par machine) — polynomiale.
-- **Accessibilité :** non, on ne peut pas atteindre toutes les solutions car on ne change que l'ordre local des opérations sur une même machine.
+- **Accessibilité :** non, ce voisinage ne change que l'ordre local des opérations sur une même machine, sans modifier l'affectation des opérations aux machines. Les deux voisinages sont donc **complémentaires** : V1 explore l'axe « affectation machine », V2 l'axe « ordre des opérations ». C'est précisément pour cela que `BestNeighborLS` les combine, ce qui lui permet de visiter une plus grande partie de l'espace des solutions.
 
 ### 3.2 Algorithmes de recherche locale
 
@@ -161,19 +161,28 @@ Les algorithmes ont été comparés sur les instances `jsp2` à `jsp5`, avec 5 e
 
 | Instance | Algorithme       | Objectif | Cmax | ΣCi  | Énergie  | Réalisable | Temps (s) |
 |----------|------------------|----------|------|------|----------|------------|-----------|
-| jsp2     | Greedy           | 640.48   | 354  | 2168 | 201.35   | Non        | 0.002     |
-| jsp2     | NonDeterminist   | 551.51   | 257  | 1712 | 264.02   | Non        | 0.003     |
-| jsp2     | FirstNeighborLS  | 550.67   | 257  | 1714 | 261.55   | Non        | 0.009     |
-| jsp2     | BestNeighborLS   | 551.51   | 257  | 1712 | 264.02   | Non        | 0.311     |
-| jsp4     | Greedy           | 869.36   | 449  | 3149 | 209.72   | Non        | 0.001     |
+| jsp2     | Greedy           | 640.48   | 354  | 2168 | 201.35   | Non        | 0.000     |
+| jsp2     | NonDeterminist   | 551.51   | 257  | 1712 | 264.02   | Non        | 0.002     |
+| jsp2     | FirstNeighborLS  | 550.67   | 257  | 1714 | 261.55   | Non        | 0.007     |
+| jsp2     | BestNeighborLS   | **426.01** | **165** | **1234** | 259.42 | **Oui** | 1.977 |
+| jsp3     | Greedy           | 678.30   | 390  | 2239 | 227.00   | Non        | 0.000     |
+| jsp3     | NonDeterminist   | 654.18   | 273  | 2113 | 299.37   | Non        | 0.002     |
+| jsp3     | FirstNeighborLS  | 649.38   | 271  | 2081 | 303.77   | Non        | 0.009     |
+| jsp3     | BestNeighborLS   | **464.30** | **159** | **1332** | 300.40 | **Oui** | 2.070 |
+| jsp4     | Greedy           | 869.36   | 449  | 3149 | 209.72   | Non        | 0.000     |
 | jsp4     | NonDeterminist   | 650.29   | 272  | 2168 | 270.18   | Non        | 0.002     |
-| jsp4     | FirstNeighborLS  | 626.11   | 257  | 2065 | 272.02   | Oui        | 0.011     |
-| jsp4     | BestNeighborLS   | 650.29   | 272  | 2168 | 270.18   | Non        | 0.268     |
+| jsp4     | FirstNeighborLS  | 626.11   | 257  | 2065 | 272.02   | Oui        | 0.007     |
+| jsp4     | BestNeighborLS   | **489.01** | **187** | **1504** | 264.22 | **Oui** | 1.962 |
+| jsp5     | Greedy           | 592.37   | 289  | 1979 | 219.73   | Non        | 0.000     |
+| jsp5     | NonDeterminist   | 629.73   | 279  | 1996 | 293.65   | Non        | 0.002     |
+| jsp5     | FirstNeighborLS  | 627.45   | 279  | 1987 | 292.70   | Non        | 0.005     |
+| jsp5     | BestNeighborLS   | **453.69** | **174** | **1314** | 277.38 | **Oui** | 2.031 |
+
 
 **Observations :**
-- Le **Greedy** est le plus rapide mais produit les pires solutions (objectif le plus élevé) car il est trop court-termiste sur l'énergie.
-- Le **NonDeterminist** donne de meilleurs résultats en moyenne grâce à la diversification.
-- Le **FirstNeighborLS** améliore la solution initiale et produit parfois des solutions réalisables (cas jsp4). C'est le meilleur compromis qualité/temps.
-- Le **BestNeighborLS** est plus lent (exploration exhaustive de deux voisinages) mais ne trouve pas toujours d'amélioration. Cela peut s'expliquer par le fait qu'on tombe rapidement dans un optimum local (Definition 8 du cours, Figure 1).
+- Le **Greedy** est le plus rapide mais produit les pires solutions (objectif le plus élevé) car son critère « énergie minimale » est trop myope : il optimise localement l'énergie sans considérer l'impact temporel des choix.
+- Le **NonDeterminist** donne de meilleurs résultats grâce à la diversification (5 exécutions, on garde la meilleure).
+- Le **FirstNeighborLS** améliore légèrement la solution initiale en temps très court (~10 ms). Bon compromis qualité/temps.
+- Le **BestNeighborLS** est sans conteste le meilleur en qualité : réduction de **23 à 29 %** du score par rapport aux autres méthodes, et il produit des solutions **réalisables sur toutes les instances**. Sa contrepartie est le temps de calcul (~2 s par instance), dû à l'exploration complète des deux voisinages à chaque itération.
 
-**Conclusion :** la recherche locale avec premier voisin améliorant (`FirstNeighborLS`) offre le meilleur compromis qualité/temps pour ces instances. Pour aller plus loin, on pourrait utiliser une métaheuristique comme le recuit simulé (cours section 2.2) pour sortir des minima locaux.
+**Conclusion :** la recherche locale par exploration complète de deux voisinages complémentaires (`BestNeighborLS`) offre le meilleur compromis **qualité/réalisabilité** pour notre problème, au prix d'un temps de calcul plus élevé. Le fait que les **deux voisinages** soient choisis alternativement selon les itérations (parfois V1 = SwapMachine, parfois V2 = SwapOrder) confirme leur complémentarité. Pour aller plus loin, on pourrait introduire une métaheuristique comme le **recuit simulé** (cours section 2.2) pour sortir des minima locaux et explorer plus largement l'espace des solutions.

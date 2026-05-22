@@ -78,17 +78,68 @@ class TestSolution(unittest.TestCase):
         plt = sol.gantt('tab20')
         plt.savefig(TEST_FOLDER + os.path.sep +  'temp.png')
 
-        def test_objective(self):
-            '''
-            Test your objective function
-            '''
-            pass
+    def test_objective(self):
+        '''
+        Test de la fonction objectif agrégée. 
 
-        def test_evaluate(self):
-            '''
-            Test your evaluate function
-            '''
-            pass
+        On planifie quelques opérations puis on vérifie que sol.objective retourne bien 
+        la valeur attendue selon notre formule
+        '''
+        sol = Solution(self.inst1)
+        # On planifie quelques opérations 
+        sol.schedule(self.inst1.operations[0], self.inst1.machines[1])
+        sol.schedule(self.inst1.operations[2], self.inst1.machines[1])
+        sol.schedule(self.inst1.operations[1], self.inst1.machines[0])
+        sol.schedule(self.inst1.operations[3], self.inst1.machines[0])
+
+        # Verification des composantes individuelles
+        self.assertEqual(sol.cmax, 51, 'cmax doit etre le max des completion_time')
+        self.assertEqual(sol.sum_ci, 37 + 51, 'sum_ci = somme des completion_time')
+        self.assertGreater(sol.total_energy_consumption, 0, 'energie doit etre > 0')
+
+        # Verification de la formule d agregation
+        expected_objective = (Solution.WEIGHT_ENERGY * sol.total_energy_consumption
+                            + Solution.WEIGHT_CMAX * sol.cmax
+                            + Solution.WEIGHT_SUM_CI * sol.sum_ci)
+        self.assertAlmostEqual(sol.objective, expected_objective, places=4,
+                            msg='objective doit etre la combinaison ponderee des 3 composantes')
+
+
+
+
+
+    def test_evaluate(self):
+        '''
+        Test your evaluate function.
+        - Pour une solution faisable : evaluate == objective (pas de penalite)
+        - Pour une solution non faisable : evaluate > objective (penalite appliquee)
+        '''
+
+        # Cas 1 : solution vide (aucune operation planifiee) -> non faisable
+        sol = Solution(self.inst1)
+        self.assertFalse(sol.is_feasible,
+                        'Une solution vide ne doit pas etre faisable')
+        # La penalite doit faire que evaluate >> objective
+        self.assertGreater(sol.evaluate, sol.objective,
+                        'Une solution non faisable doit avoir une penalite')
+        # Plus precisement, la penalite est >= PENALTY_INFEASIBLE
+        self.assertGreaterEqual(sol.evaluate - sol.objective,
+                                Solution.PENALTY_INFEASIBLE,
+                                'La penalite doit etre >= PENALTY_INFEASIBLE')
+
+
+        # Cas 2 : solution complete et faisable
+        sol.schedule(self.inst1.operations[0], self.inst1.machines[1])
+        sol.schedule(self.inst1.operations[2], self.inst1.machines[1])
+        sol.schedule(self.inst1.operations[1], self.inst1.machines[0])
+        sol.schedule(self.inst1.operations[3], self.inst1.machines[0])
+
+        self.assertTrue(sol.is_feasible,
+                        'La solution complete doit etre faisable')
+        # Pour une solution faisable, pas de penalite : evaluate == objective
+        self.assertAlmostEqual(sol.evaluate, sol.objective, places=4,
+                            msg='Pour une solution faisable, evaluate doit egaler objective')
+
 
 
 if __name__ == "__main__":
