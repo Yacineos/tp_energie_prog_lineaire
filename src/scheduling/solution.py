@@ -96,11 +96,51 @@ class Solution(object):
     def __str__(self) -> str:
         return f"Sol({self._instance.name}) feasible={self.is_feasible} obj={self.objective:.2f}"
 
-    def to_csv(self):
-        raise NotImplementedError
+    def to_csv(self, filepath: str):
+        """Exporte la solution au format CSV."""
+        import csv
+        with open(filepath, 'w', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(['job', 'operation', 'machine', 'start_time', 'end_time',
+                           'processing_time', 'energy_consumption'])
+            for op in self._instance.operations:
+                if op.assigned:
+                    writer.writerow([
+                        op.job_id, op.operation_id, op.assigned_to,
+                        op.start_time, op.end_time,
+                        op.processing_time, op.energy
+                    ])
 
-    def from_csv(self, inst_folder, operation_file, machine_file):
-        raise NotImplementedError
+    @classmethod
+    def from_csv(cls, filepath: str, instance: 'Instance') -> 'Solution':
+        """Charge une solution depuis un fichier CSV."""
+        import csv
+        sol = cls(instance)
+        sol.reset()
+
+        with open(filepath, 'r') as f:
+            reader = csv.DictReader(f)
+            rows = []
+            for row in reader:
+                rows.append({
+                    'job_id': int(row['job']),
+                    'operation_id': int(row['operation']),
+                    'machine_id': int(row['machine']),
+                    'start_time': int(row['start_time'])
+                })
+
+            # Trier par start_time garantit que les opérations sont planifiées
+            # dans l'ordre de leur déroulement temporel (nécessaire pour respecter
+            # la contrainte d'ordre/précédence).
+            rows.sort(key=lambda r: r['start_time'])
+
+            for r in rows:
+                op = instance.get_operation(r['operation_id'])
+                mach = instance.get_machine(r['machine_id'])
+                sol.schedule(op, mach)
+
+        return sol
+
 
     @property
     def available_operations(self) -> List[Operation]:

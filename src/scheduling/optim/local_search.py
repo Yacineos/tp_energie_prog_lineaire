@@ -1,3 +1,9 @@
+"""Stratégies de recherche locale pour l'optimisation du scheduling.
+
+Ce module implémente deux stratégies de recherche locale :
+- FirstNeighborLocalSearch : accepte le premier voisin améliorant (first-improvement)
+- BestNeighborLocalSearch : explore tout le voisinage et choisit le meilleur (best-improvement)
+"""
 from typing import Dict
 from src.scheduling.optim.heuristics import Heuristic
 from src.scheduling.instance.instance import Instance
@@ -7,12 +13,24 @@ from src.scheduling.optim.neighborhoods import SwapMachineNeighborhood, SwapOrde
 
 
 class FirstNeighborLocalSearch(Heuristic):
+    # Recherche locale de type "first-improvement" :
+    # À chaque itération, on parcourt le voisinage et on accepte le premier
+    # voisin strictement meilleur que la solution courante.
+    # Avantage : rapide car on s'arrête dès qu'on trouve une amélioration.
+    # Inconvénient : peut converger vers un optimum local de moindre qualité.
+
     def __init__(self, params: Dict=dict()):
         super().__init__(params)
         self._max_iter = params.get('max_iter', 100)
 
     def run(self, instance: Instance, InitClass=NonDeterminist,
-            NeighborClass=SwapMachineNeighborhood, params: Dict=dict()) -> Solution:
+            NeighborClass=SwapMachineNeighborhood, params: Dict=None) -> Solution:
+        if isinstance(InitClass, dict):
+            params = InitClass
+            InitClass = NonDeterminist
+            NeighborClass = SwapMachineNeighborhood
+        if params is None:
+            params = dict()
         init_heur = InitClass(params)
         sol = init_heur.run(instance, params)
         neighborhood = NeighborClass(instance, params)
@@ -25,12 +43,24 @@ class FirstNeighborLocalSearch(Heuristic):
 
 
 class BestNeighborLocalSearch(Heuristic):
+    # Recherche locale de type "best-improvement" avec double voisinage :
+    # À chaque itération, on explore TOUS les voisins des deux voisinages
+    # (SwapMachine et SwapOrder) et on choisit le meilleur globalement.
+    # Avantage : trouve de meilleurs optima locaux.
+    # Inconvénient : plus coûteux en temps de calcul (explore tout le voisinage).
+
     def __init__(self, params: Dict=dict()):
         super().__init__(params)
         self._max_iter = params.get('max_iter', 50)
 
     def run(self, instance: Instance, InitClass=NonDeterminist,
-            NeighborClass=None, params: Dict=dict()) -> Solution:
+            NeighborClass=None, params: Dict=None) -> Solution:
+        if isinstance(InitClass, dict):
+            params = InitClass
+            InitClass = NonDeterminist
+            NeighborClass = None
+        if params is None:
+            params = dict()
         init_heur = InitClass(params)
         sol = init_heur.run(instance, params)
         neigh1 = SwapMachineNeighborhood(instance, params)

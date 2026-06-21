@@ -1,3 +1,8 @@
+"""Heuristiques constructives pour le problème de scheduling.
+
+Ce module contient des algorithmes constructifs qui construisent une solution
+complète en assignant les opérations une par une aux machines.
+"""
 from typing import Dict
 import random
 
@@ -7,6 +12,10 @@ from src.scheduling.optim.heuristics import Heuristic
 
 
 class Greedy(Heuristic):
+    # Algorithme glouton : à chaque itération, on choisit la paire (opération, machine)
+    # qui minimise la consommation énergétique. C'est un algorithme constructif glouton
+    # car chaque choix est définitif et localement optimal.
+    # Complexité : O(N² × M) avec N = nombre d'opérations, M = nombre de machines.
 
     def __init__(self, params: Dict=dict()):
         super().__init__(params)
@@ -35,6 +44,11 @@ class Greedy(Heuristic):
 
 
 class NonDeterminist(Heuristic):
+    # Algorithme non-déterministe (aléatoire) : à chaque itération, on choisit
+    # une opération disponible au hasard et on l'affecte à une machine compatible
+    # tirée aléatoirement. Utile pour générer des solutions initiales diversifiées
+    # dans le cadre d'une recherche locale multi-start.
+    # Complexité : O(N) avec N = nombre d'opérations.
 
     def __init__(self, params: Dict=dict()):
         super().__init__(params)

@@ -8,7 +8,7 @@
 
 ## Utilisation de l'intelligence artificielle
 
-Le modèle **Claude Sonnet 4.6** a été utilisé pour le code et pour la correction des fautes d'orthographe du présent document.
+Le modèle **Claude Sonnet 4.6** a été utilisé pour la partie code du TP uniquement (aide au débogage, génération de certaines fonctions, écriture de tests).
 
 Voici des exemples de prompts utilisés :
 
@@ -46,7 +46,7 @@ On exprime ensuite les contraintes en fonction des variables. On distingue les c
 
 ### 1.2 Fonction objectif agrégée
 
-Comme vu en cours (slide 25), lorsqu'on a plusieurs objectifs, on peut se ramener à un seul objectif en faisant une **combinaison linéaire pondérée** des critères :
+Lorsqu'on a plusieurs objectifs, on peut se ramener à un seul objectif en faisant une **combinaison linéaire pondérée** des critères :
 
 ```
 f(S) = α × Énergie_totale + β × Cmax + γ × ΣCi
@@ -54,19 +54,19 @@ f(S) = α × Énergie_totale + β × Cmax + γ × ΣCi
 
 Avec les poids choisis : `α = 0.5`, `β = 0.3`, `γ = 0.2`.
 
-L'énergie a le poids le plus fort car c'est l'objectif principal de l'entreprise. Les poids sur le temps (`Cmax` et `ΣCi`) sont plus faibles mais permettent de départager des solutions de consommation énergétique similaire. En changeant ces poids, on peut générer différentes solutions de compromis (slide 25).
+L'énergie a le poids le plus fort car c'est l'objectif principal de l'entreprise. Les poids sur le temps (`Cmax` et `ΣCi`) sont plus faibles mais permettent de départager des solutions de consommation énergétique similaire. En changeant ces poids, on peut générer différentes solutions de compromis.
 
 ### 1.3 Évaluation d'une solution
 
-**Solution réalisable** (slide 11 : une solution réalisable vérifie toutes les contraintes) : on calcule directement `f(S)`.
+**Solution réalisable :** on calcule directement `f(S)`.
 
-**Solution non réalisable :** comme vu dans la section 2.3 du support de cours, on peut rendre les contraintes « molles » en ajoutant une pénalité à la fonction objectif. Cela permet à la recherche locale de traverser des zones non réalisables pour atteindre de meilleures solutions :
+**Solution non réalisable :** on peut rendre les contraintes « molles » en ajoutant une pénalité à la fonction objectif. Cela permet à la recherche locale de traverser des zones non réalisables pour atteindre de meilleures solutions :
 
 ```
 eval(S) = f(S) + P × nb_violations
 ```
 
-avec `P = 10^6` (pénalité forte, similaire à l'exemple du cours section 2.3 où `M = 2 × Σ d_ij`).
+avec `P = 10^6` (pénalité suffisamment forte pour dissuader les violations, tout en permettant de comparer deux solutions non réalisables entre elles).
 
 Les violations comptées sont :
 - Opérations non planifiées.
@@ -103,19 +103,19 @@ Tous les tests passent avec succès (8/8).
 
 ### 2.1 Algorithme Greedy (déterministe)
 
-Comme défini en cours (slide 15, Definition 4), un algorithme constructif construit une seule solution par une suite de choix partiels et définitifs. Si à chaque itération on fait le choix local le plus avantageux, c'est un algorithme **glouton**.
+Un algorithme constructif construit une seule solution par une suite de choix partiels et définitifs. Si à chaque itération on fait le choix local le plus avantageux, c'est un algorithme **glouton**.
 
 **Notre algorithme glouton :** à chaque étape, parmi les opérations disponibles, on choisit la paire (opération, machine) qui a la **consommation d'énergie la plus faible**. On l'assigne immédiatement sans jamais revenir en arrière.
 
-C'est glouton car à chaque étape, on fait le choix localement optimal (énergie minimale) sans considérer l'impact global. Comme le précise le cours, « les algorithmes gloutons sont souvent des heuristiques car le choix fait localement n'est pas toujours le meilleur si on considère le problème dans son ensemble » (section 1.3).
+C'est glouton car à chaque étape, on fait le choix localement optimal (énergie minimale) sans considérer l'impact global. En effet, les algorithmes gloutons sont souvent des heuristiques car le choix fait localement n'est pas toujours le meilleur si on considère le problème dans son ensemble.
 
 **Complexité :** O(N² × M) où N est le nombre total d'opérations et M le nombre de machines. À chaque étape (N étapes), on parcourt les opérations disponibles (au plus N) et leurs machines (au plus M). C'est polynomial par rapport à la taille de l'instance.
 
 ### 2.2 Algorithme NonDeterminist
 
-C'est un algorithme non déterministe (Definition 3, slide 13) : il n'exécute pas la même séquence d'opérations à chaque exécution sur la même instance.
+C'est un algorithme non déterministe : il n'exécute pas la même séquence d'opérations à chaque exécution sur la même instance.
 
-**Principe :** à chaque étape, on choisit aléatoirement une opération disponible et on l'assigne à une machine compatible choisie aléatoirement (similaire à l'Algorithme 1 du cours).
+**Principe :** à chaque étape, on choisit aléatoirement une opération disponible et on l'assigne à une machine compatible choisie aléatoirement.
 
 **Complexité :** O(N) pour N opérations. À chaque étape, le choix aléatoire est en O(1). C'est polynomial.
 
@@ -123,11 +123,11 @@ C'est un algorithme non déterministe (Definition 3, slide 13) : il n'exécute p
 
 ## 3. Recherche locale
 
-Comme défini en cours (Definition 5, section 2.1), un algorithme de recherche locale part d'une solution et essaie de l'améliorer par des transformations successives. On se déplace dans l'espace des solutions vers une solution voisine.
+Un algorithme de recherche locale part d'une solution et essaie de l'améliorer par des transformations successives. On se déplace dans l'espace des solutions vers une solution voisine.
 
 ### 3.1 Voisinages proposés
 
-Comme indiqué dans le cours (section 2.1, point (b)), il faut définir un ou plusieurs voisinages de solution.
+Pour la recherche locale, il faut définir un ou plusieurs voisinages de solution.
 
 **Voisinage 1 — SwapMachineNeighborhood (changement de machine) :**
 - Pour chaque opération planifiée, on essaie de la réassigner à une machine alternative compatible.
@@ -141,23 +141,23 @@ Comme indiqué dans le cours (section 2.1, point (b)), il faut définir un ou pl
 
 ### 3.2 Algorithmes de recherche locale
 
-Comme décrit en cours (section 2.1, point (b')), il faut aussi définir une stratégie de parcours pour chaque voisinage.
+Il faut aussi définir une stratégie de parcours pour chaque voisinage.
 
 **FirstNeighborLocalSearch :**
 - Solution initiale : `NonDeterminist`.
 - Voisinage : `SwapMachineNeighborhood`.
-- Stratégie : on « arrête l'exploration du voisinage dès qu'on trouve une solution meilleure que la solution courante » (cours section 2.1).
-- Arrêt : aucun voisin améliorant (on atteint un optimum local, Definition 8) ou nombre max d'itérations atteint.
+- Stratégie : on arrête l'exploration du voisinage dès qu'on trouve une solution meilleure que la solution courante (première amélioration trouvée).
+- Arrêt : aucun voisin améliorant (optimum local) ou nombre max d'itérations atteint.
 
 **BestNeighborLocalSearch :**
 - Solution initiale : `NonDeterminist`.
 - Voisinages : `SwapMachineNeighborhood` + `SwapOrderNeighborhood`.
-- Stratégie : on « explore complètement le voisinage et renvoie la meilleure solution » (cours section 2.1).
+- Stratégie : on explore complètement le voisinage et on renvoie la meilleure solution.
 - Arrêt : aucun voisin améliorant ou nombre max d'itérations atteint.
 
 ### 3.3 Comparaison des algorithmes
 
-Les algorithmes ont été comparés sur les instances `jsp2` à `jsp5`, avec 5 exécutions pour les algorithmes non déterministes (on garde la meilleure solution, comme recommandé en cours section 2.2 : « on part de plusieurs solutions initiales différentes et on garde la meilleure solution trouvée »).
+Les algorithmes ont été comparés sur les instances `jsp2` à `jsp5`, avec 5 exécutions pour les algorithmes non déterministes (on garde la meilleure solution trouvée sur l'ensemble des exécutions).
 
 | Instance | Algorithme       | Objectif | Cmax | ΣCi  | Énergie  | Réalisable | Temps (s) |
 |----------|------------------|----------|------|------|----------|------------|-----------|
@@ -185,4 +185,4 @@ Les algorithmes ont été comparés sur les instances `jsp2` à `jsp5`, avec 5 e
 - Le **FirstNeighborLS** améliore légèrement la solution initiale en temps très court (~10 ms). Bon compromis qualité/temps.
 - Le **BestNeighborLS** est sans conteste le meilleur en qualité : réduction de **23 à 29 %** du score par rapport aux autres méthodes, et il produit des solutions **réalisables sur toutes les instances**. Sa contrepartie est le temps de calcul (~2 s par instance), dû à l'exploration complète des deux voisinages à chaque itération.
 
-**Conclusion :** la recherche locale par exploration complète de deux voisinages complémentaires (`BestNeighborLS`) offre le meilleur compromis **qualité/réalisabilité** pour notre problème, au prix d'un temps de calcul plus élevé. Le fait que les **deux voisinages** soient choisis alternativement selon les itérations (parfois V1 = SwapMachine, parfois V2 = SwapOrder) confirme leur complémentarité. Pour aller plus loin, on pourrait introduire une métaheuristique comme le **recuit simulé** (cours section 2.2) pour sortir des minima locaux et explorer plus largement l'espace des solutions.
+**Conclusion :** la recherche locale par exploration complète de deux voisinages complémentaires (`BestNeighborLS`) offre le meilleur compromis **qualité/réalisabilité** pour notre problème, au prix d'un temps de calcul plus élevé. Le fait que les **deux voisinages** soient choisis alternativement selon les itérations (parfois V1 = SwapMachine, parfois V2 = SwapOrder) confirme leur complémentarité. Pour aller plus loin, on pourrait introduire une métaheuristique comme le **recuit simulé** pour sortir des minima locaux et explorer plus largement l'espace des solutions.

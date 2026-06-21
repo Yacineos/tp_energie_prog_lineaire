@@ -153,7 +153,7 @@ Pour chaque opération, on essaie de la mettre sur une autre machine compatible.
 **Exemple :** si l'opération O1 est sur M2, on essaie M0, M1, M3.
 
 - **Taille :** N × (M-1) au max → polynomiale.
-- **On peut tout atteindre :** oui, en changeant les machines une par une.
+- **On peut tout atteindre :** non, ce voisinage ne modifie que l'affectation machine sans changer l'ordre des opérations sur chaque machine.
 
 ### SwapOrderNeighborhood
 

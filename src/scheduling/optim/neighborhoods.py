@@ -1,3 +1,9 @@
+"""Structures de voisinage pour la recherche locale.
+
+Ce module définit les voisinages utilisés par les algorithmes de recherche locale :
+- SwapMachineNeighborhood : change l'affectation machine d'une opération
+- SwapOrderNeighborhood : échange l'ordre de deux opérations consécutives sur une machine
+"""
 from typing import Dict
 
 from src.scheduling.instance.instance import Instance
@@ -16,6 +22,9 @@ class Neighborhood(object):
         raise NotImplementedError
 
 
+# Fonction utilitaire : reconstruit une solution complète à partir d'une liste
+# d'affectations (op_id, machine_id). Nécessaire car les voisinages modifient
+# l'état interne de l'instance, il faut donc la réinitialiser et rejouer.
 def _rebuild_solution(instance: Instance, assignments: list) -> Solution:
     sol = Solution(instance)
     sol.reset()
@@ -27,6 +36,8 @@ def _rebuild_solution(instance: Instance, assignments: list) -> Solution:
     return sol
 
 
+# Fonction utilitaire : extrait les affectations courantes (op_id, machine_id)
+# triées par temps de début pour pouvoir les rejouer dans le bon ordre.
 def _extract_assignments(instance: Instance) -> list:
     assigned = []
     for op in instance.operations:
@@ -37,6 +48,10 @@ def _extract_assignments(instance: Instance) -> list:
 
 
 class SwapMachineNeighborhood(Neighborhood):
+    # Voisinage par changement de machine :
+    # Pour chaque opération, on teste toutes les machines alternatives compatibles.
+    # Taille du voisinage : O(N × M) avec N = nb opérations, M = nb machines.
+    # Ce voisinage ne modifie PAS l'ordre des opérations sur les machines.
 
     def __init__(self, instance: Instance, params: Dict=dict()):
         super().__init__(instance, params)
@@ -89,6 +104,10 @@ class SwapMachineNeighborhood(Neighborhood):
 
 
 class SwapOrderNeighborhood(Neighborhood):
+    # Voisinage par échange d'ordre :
+    # Pour chaque machine, on échange l'ordre de deux opérations consécutives.
+    # Taille du voisinage : O(N - M) avec N = nb opérations, M = nb machines.
+    # Ce voisinage ne modifie PAS l'affectation des opérations aux machines.
 
     def __init__(self, instance: Instance, params: Dict=dict()):
         super().__init__(instance, params)

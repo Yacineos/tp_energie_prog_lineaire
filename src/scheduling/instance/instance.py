@@ -90,6 +90,13 @@ class Instance(object):
     def nb_operations(self):
         return len(self._operations)
 
+    def reset(self):
+        """Réinitialise l'instance : remet à zéro les jobs et les machines."""
+        for job in self._jobs:
+            job.reset()
+        for machine in self._machines:
+            machine.reset()
+
     def __str__(self):
         return f"{self.name}_M{self.nb_machines}_J{self.nb_jobs}_O{self.nb_operations}"
 
