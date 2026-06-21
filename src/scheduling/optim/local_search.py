@@ -1,5 +1,4 @@
 from typing import Dict
-
 from src.scheduling.optim.heuristics import Heuristic
 from src.scheduling.instance.instance import Instance
 from src.scheduling.solution import Solution
@@ -8,7 +7,6 @@ from src.scheduling.optim.neighborhoods import SwapMachineNeighborhood, SwapOrde
 
 
 class FirstNeighborLocalSearch(Heuristic):
-
     def __init__(self, params: Dict=dict()):
         super().__init__(params)
         self._max_iter = params.get('max_iter', 100)
@@ -18,18 +16,15 @@ class FirstNeighborLocalSearch(Heuristic):
         init_heur = InitClass(params)
         sol = init_heur.run(instance, params)
         neighborhood = NeighborClass(instance, params)
-
         for _ in range(self._max_iter):
             new_sol = neighborhood.first_better_neighbor(sol)
             if new_sol is sol or new_sol.evaluate >= sol.evaluate:
                 break
             sol = new_sol
-
         return sol
 
 
 class BestNeighborLocalSearch(Heuristic):
-
     def __init__(self, params: Dict=dict()):
         super().__init__(params)
         self._max_iter = params.get('max_iter', 50)
